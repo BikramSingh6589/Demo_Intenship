@@ -1,3 +1,12 @@
+import api from './api';
+
+export const register = (payload) => api.post('/auth/register', payload);
+export const verifyRegisterOtp = (payload) => api.post('/auth/verify-register-otp', payload);
+export const login = (payload) => api.post('/auth/login', payload);
+export const verifyLoginOtp = (payload) => api.post('/auth/verify-login-otp', payload);
+export const getProfile = () => api.get('/auth/profile');
+
+export default { register, verifyRegisterOtp, login, verifyLoginOtp, getProfile };
 import apiClient from './apiClient';
 
 export const authService = {

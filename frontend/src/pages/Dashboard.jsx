@@ -1,3 +1,43 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
+import * as authService from '../services/authService';
+
+const Dashboard = () => {
+  const { user, setUser } = useAuth();
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const { data } = await authService.getProfile();
+        setUser(data);
+      } catch (err) {
+        // ignore
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (!user) load();
+  }, []);
+
+  return (
+    <div className="max-w-3xl mx-auto py-12">
+      <h2 className="text-2xl font-semibold mb-4">Dashboard</h2>
+      {loading ? (
+        <p>Loading...</p>
+      ) : (
+        <div className="bg-white p-6 rounded shadow">
+          <p className="mb-2">Name: {user?.name}</p>
+          <p className="mb-2">Email: {user?.email}</p>
+          <p>Verified: {user?.isEmailVerified ? 'Yes' : 'No'}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Dashboard;
 import { CalendarDays, CheckCircle2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { formatDisplayDate } from '../utils/formatDate';

@@ -1,3 +1,40 @@
+import { useForm } from 'react-hook-form';
+import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import * as authService from '../services/authService';
+
+const Login = () => {
+  const { register, handleSubmit } = useForm();
+  const navigate = useNavigate();
+
+  const onSubmit = async (data) => {
+    const loading = toast.loading('Logging in...');
+    try {
+      await authService.login(data);
+      toast.dismiss(loading);
+      toast.success('Login OTP sent to your email');
+      navigate('/verify-login', { state: { email: data.email } });
+    } catch (err) {
+      toast.dismiss(loading);
+      toast.error(err?.response?.data?.message || err.message || 'Login failed');
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto py-12">
+      <h2 className="text-2xl font-semibold mb-4">Login</h2>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Input label="Email" type="email" {...register('email')} required />
+        <Input label="Password" type="password" {...register('password')} required />
+        <Button type="submit">Send OTP</Button>
+      </form>
+    </div>
+  );
+};
+
+export default Login;
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';

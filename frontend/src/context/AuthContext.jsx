@@ -1,39 +1,49 @@
-import { useMemo, useState } from 'react';
-import { STORAGE_KEYS } from '../constants/appConstants';
-import { getStorageItem, removeStorageItem, setStorageItem } from '../utils/storage';
+import { useEffect, useState } from 'react';
 import { AuthContextValue } from './AuthContextValue';
+import * as authService from '../services/authService';
+import { setToken, getToken, setUser, getUser, removeToken, removeUser } from '../utils/tokenStorage';
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => getStorageItem(STORAGE_KEYS.AUTH_USER));
-  const [token, setToken] = useState(() => getStorageItem(STORAGE_KEYS.AUTH_TOKEN));
+  const [user, setUserState] = useState(getUser());
+  const [loading, setLoading] = useState(false);
 
-  const login = (authData) => {
-    const nextUser = authData.user ?? authData;
-    const nextToken = authData.token ?? 'demo-token';
+  const isAuthenticated = Boolean(getToken());
 
-    setUser(nextUser);
-    setToken(nextToken);
-    setStorageItem(STORAGE_KEYS.AUTH_USER, nextUser);
-    setStorageItem(STORAGE_KEYS.AUTH_TOKEN, nextToken);
+  useEffect(() => {
+    const init = async () => {
+      const token = getToken();
+      if (token && !user) {
+        try {
+          const { data } = await authService.getProfile();
+          setUserState(data);
+          setUser(data);
+        } catch (err) {
+          removeToken();
+          removeUser();
+        }
+      }
+    };
+    init();
+  }, []);
+
+  const saveAuth = (token, userData) => {
+    setToken(token);
+    setUser(userData);
+    setUserState(userData);
   };
 
   const logout = () => {
-    setUser(null);
-    setToken(null);
-    removeStorageItem(STORAGE_KEYS.AUTH_USER);
-    removeStorageItem(STORAGE_KEYS.AUTH_TOKEN);
+    removeToken();
+    removeUser();
+    setUserState(null);
   };
 
-  const value = useMemo(
-    () => ({
-      user,
-      token,
-      isAuthenticated: Boolean(token),
-      login,
-      logout,
-    }),
-    [token, user],
+  return (
+    <AuthContextValue.Provider value={{ user, setUser: setUserState, loading, setLoading, isAuthenticated, saveAuth, logout }}>
+      {children}
+    </AuthContextValue.Provider>
   );
-
-  return <AuthContextValue.Provider value={value}>{children}</AuthContextValue.Provider>;
 };
+
+export default AuthProvider;
+
